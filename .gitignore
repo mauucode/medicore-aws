@@ -1,0 +1,43 @@
+# Dependencias
+node_modules/
+*/node_modules/
+**/node_modules/
+
+# Builds
+dist/
+build/
+*/dist/
+*/build/
+
+# Logs
+logs/
+*.log
+*/logs/
+**/logs/
+npm-debug.log*
+
+# Variables sensibles
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# AWS
+.aws/
+*.pem
+
+# Editores
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Docker
+docker-compose.override.yml
+
+# Python (para la Lambda local)
+__pycache__/
+*.pyc
+.venv/
+venv/

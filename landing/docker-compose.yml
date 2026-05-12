@@ -1,0 +1,76 @@
+# ============================================
+# MediCore - Stack de la EC2 LANDING (pública)
+# Despliega: MySQL + Backend + Frontend
+# Puerto expuesto: 80
+# ============================================
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: medicore_landing_mysql
+    restart: unless-stopped
+    command:
+      - '--character-set-server=utf8mb4'
+      - '--collation-server=utf8mb4_unicode_ci'
+      - '--skip-character-set-client-handshake'
+      - '--init-connect=SET NAMES utf8mb4'
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass2026}
+      MYSQL_DATABASE: medicore
+      MYSQL_USER: medicore_user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medicore_pass}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ../database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - medicore_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pmedicore_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medicore_landing_backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: medicore_user
+      DB_PASSWORD: ${MYSQL_PASSWORD:-medicore_pass}
+      DB_NAME: medicore
+      PORT: 3000
+      LOG_DIR: /app/logs
+      LOG_LEVEL: info
+    volumes:
+      # Logs persistentes en el host para que CloudWatch Agent los lea
+      - ./backend/logs:/app/logs
+    networks:
+      - medicore_net
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: medicore_landing_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    networks:
+      - medicore_net
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  medicore_net:
+    driver: bridge
